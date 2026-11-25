@@ -1,0 +1,5 @@
+html, body { margin: 0; padding: 0; background: #1d130c; height: 100%; }
+body { display: flex; align-items: center; justify-content: center; font-family: "Trebuchet MS", Verdana, sans-serif; }
+#wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#game { width: min(1280px, 100vw); height: auto; background: #2a1a10; border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+#hint { color: #d8c3a5; font-size: 13px; letter-spacing: .3px; text-align: center; }
