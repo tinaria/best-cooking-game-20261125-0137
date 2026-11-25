@@ -93,10 +93,14 @@ function drawStation(ctx, s, game) {
   ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 3;
   rr(ctx, s.x + 1, s.y + 1, s.w - 2, s.h - 2, 7); ctx.stroke();
   // Dark outline keeps the label readable on light counters too.
+  // Round joins: a miter join spikes on acute letters (the W in Wajan).
+  ctx.save();
+  ctx.lineJoin = 'round';
   ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.45)';
   ctx.font = 'bold 15px "Trebuchet MS", Verdana, sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.strokeText(s.label, s.x + s.w / 2, s.y + s.h / 2);
+  ctx.restore();
   text(ctx, s.label, s.x + s.w / 2, s.y + s.h / 2, 15, '#fff', 'center', true);
   if (s.kind === 'source') {
     drawIngredient(ctx, s.gives, s.x + s.w / 2, s.y - 16, 26, true);
@@ -250,6 +254,79 @@ function drawOver(ctx, game) {
   text(ctx, 'Tekan R untuk main lagi', 640, 410, 22, '#ffcc80', 'center', true);
 }
 
+// Deterministic per-tile variation: the same tiles every run.
+function tileHash(tx, ty) {
+  let h = (tx * 374761393 + ty * 668265263) ^ 0x5bf03635;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+
+// Static kitchen decor, drawn in code: rug, shelf, lamps, plant.
+// Nothing here moves or collides; it only makes the floor feel lived-in.
+function drawDecor(ctx) {
+  // Woven rug in the middle of the floor.
+  ctx.fillStyle = '#8e3b2f';
+  rr(ctx, 490, 350, 300, 120, 10); ctx.fill();
+  ctx.fillStyle = '#c17a4e';
+  rr(ctx, 502, 362, 276, 96, 6); ctx.fill();
+  ctx.fillStyle = '#f5e6c8';
+  ctx.fillRect(512, 384, 256, 4);
+  ctx.fillRect(512, 408, 256, 4);
+  ctx.fillRect(512, 432, 256, 4);
+  // Wall shelf with pots and pans, in the free stretch of the top wall.
+  ctx.fillStyle = '#6d4c41';
+  ctx.fillRect(720, 36, 270, 12);
+  ctx.fillStyle = '#5d4037';
+  ctx.fillRect(720, 44, 270, 4);
+  // A bowl and a stack of plates sitting on the shelf.
+  ctx.fillStyle = '#eceff1';
+  ctx.beginPath(); ctx.arc(748, 36, 12, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = '#b0bec5';
+  ctx.fillRect(940, 26, 34, 3);
+  ctx.fillRect(940, 30, 34, 3);
+  ctx.fillRect(940, 34, 34, 3);
+  // Hanging pot, pan and ladle.
+  ctx.strokeStyle = '#3e2723'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(790, 48); ctx.lineTo(790, 56); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(860, 48); ctx.lineTo(860, 56); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(925, 48); ctx.lineTo(925, 56); ctx.stroke();
+  ctx.fillStyle = '#b87333';
+  ctx.beginPath(); ctx.arc(790, 68, 13, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#7a4a21'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(790, 68, 13, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#90a4ae';
+  ctx.beginPath(); ctx.arc(860, 68, 12, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#546e7a'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(860, 68, 12, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(872, 68); ctx.lineTo(884, 68); ctx.stroke();
+  ctx.fillStyle = '#8d6e63';
+  ctx.beginPath(); ctx.arc(925, 66, 7, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#5d4037'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(925, 56); ctx.lineTo(925, 76); ctx.stroke();
+  // Hanging lamps with a soft warm glow on the floor below.
+  for (const lx of [700, 890]) {
+    ctx.strokeStyle = '#3e2723'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(lx, 100); ctx.lineTo(lx, 138); ctx.stroke();
+    ctx.fillStyle = '#37474f';
+    ctx.beginPath(); ctx.moveTo(lx - 22, 162); ctx.lineTo(lx + 22, 162); ctx.lineTo(lx + 12, 138); ctx.lineTo(lx - 12, 138); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffd93d';
+    ctx.beginPath(); ctx.arc(lx, 164, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,190,90,0.07)';
+    ctx.beginPath(); ctx.ellipse(lx, 220, 95, 42, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  // Potted plant in the bottom-right corner.
+  ctx.fillStyle = '#43a047';
+  ctx.beginPath(); ctx.ellipse(1120, 648, 12, 20, -0.4, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#66bb6a';
+  ctx.beginPath(); ctx.ellipse(1132, 640, 12, 22, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#2e7d32';
+  ctx.beginPath(); ctx.ellipse(1144, 650, 11, 18, 0.4, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#a0522d';
+  ctx.beginPath(); ctx.moveTo(1108, 668); ctx.lineTo(1152, 668); ctx.lineTo(1147, 700); ctx.lineTo(1113, 700); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#7a3b1e';
+  ctx.fillRect(1108, 668, 44, 6);
+}
+
 export function draw(ctx, game) {
   // Floor: warm wood tiles.
   ctx.fillStyle = '#3e2723';
@@ -257,8 +334,11 @@ export function draw(ctx, game) {
   const tile = 64;
   for (let y = FLOOR.y; y < FLOOR.y + FLOOR.h; y += tile) {
     for (let x = FLOOR.x; x < FLOOR.x + FLOOR.w; x += tile) {
-      const odd = ((x - FLOOR.x) / tile + (y - FLOOR.y) / tile) % 2 === 0;
-      ctx.fillStyle = odd ? '#a1887f' : '#8d6e63';
+      const tx = (x - FLOOR.x) / tile;
+      const ty = (y - FLOOR.y) / tile;
+      const odd = (tx + ty) % 2 === 0;
+      const h = tileHash(tx, ty);
+      ctx.fillStyle = odd ? (h < 0.08 ? '#b39d94' : '#a1887f') : (h < 0.08 ? '#7d5a4f' : '#8d6e63');
       ctx.fillRect(x, y, tile, tile);
       ctx.strokeStyle = 'rgba(0,0,0,0.15)';
       ctx.strokeRect(x + 0.5, y + 0.5, tile, tile);
@@ -272,6 +352,7 @@ export function draw(ctx, game) {
   ctx.fillStyle = '#6d4c41';
   ctx.fillRect(0, 624, 1280, 96);
 
+  drawDecor(ctx);
   for (const s of STATIONS) drawStation(ctx, s, game);
   drawPlayer(ctx, game);
   drawParticles(ctx, game);
